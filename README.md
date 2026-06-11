@@ -2,6 +2,8 @@
 
 App do bolão da Copa da Brick. Multi-usuário, com apostas por jogo e ranking automático.
 
+**Produção**: https://web-production-30e6.up.railway.app (Railway, projeto `bolao-brick`, serviço `web`; banco Postgres no Supabase via session pooler `aws-1-us-west-2` — a conexão direta do Supabase é só IPv6 e não funciona da Railway/local). Deploy: `railway up`. Variáveis: `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `APP_URL`, `SLACK_WEBHOOK_URL`, `COPA_SYNC_INTERVAL_MIN`.
+
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
