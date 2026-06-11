@@ -49,6 +49,7 @@ export function MatchList({ matches }: { matches: MatchView[] }) {
   const [stage, setStage] = useState("todas");
   const [round, setRound] = useState("todas");
   const [status, setStatus] = useState("todas");
+  const [date, setDate] = useState("");
 
   const stages = useMemo(
     () =>
@@ -78,6 +79,7 @@ export function MatchList({ matches }: { matches: MatchView[] }) {
     if (round !== "todas" && String(m.round) !== round) return false;
     if (status === "abertas" && !m.isOpen) return false;
     if (status === "encerradas" && m.isOpen) return false;
+    if (date && m.kickoffDate !== date) return false;
     return true;
   });
 
@@ -100,6 +102,13 @@ export function MatchList({ matches }: { matches: MatchView[] }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar time..."
           className="min-w-44 flex-1 bg-card"
+        />
+        <Input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Filtrar por data"
+          className="w-fit bg-card"
         />
         <Select value={stage} onValueChange={setStage}>
           <SelectTrigger className="bg-card">

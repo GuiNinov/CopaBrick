@@ -1,6 +1,8 @@
-// Sincronização automática da tabela/resultados da Copa.
-// Roda dentro do próprio servidor Next: a cada COPA_SYNC_INTERVAL_MIN
-// minutos (padrão 30; 0 desliga) puxa o feed e atualiza o banco.
+// Tarefas de fundo do servidor, a cada COPA_SYNC_INTERVAL_MIN minutos
+// (padrão 30; 0 desliga):
+// - sincroniza tabela/resultados da Copa com o feed
+// - dispara notificações no Slack (digest diário e apostas fechando),
+//   se SLACK_WEBHOOK_URL estiver configurada
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
@@ -13,6 +15,7 @@ export async function register() {
 
   const { prisma } = await import("./lib/prisma");
   const { syncCopa } = await import("./scripts/copa-sync.mjs");
+  const { runSlackNotifications } = await import("./lib/notifications");
 
   let running = false;
   const run = async () => {
@@ -25,9 +28,13 @@ export async function register() {
       );
     } catch (err) {
       console.error("[copa-sync] falhou:", err);
-    } finally {
-      running = false;
     }
+    try {
+      await runSlackNotifications();
+    } catch (err) {
+      console.error("[slack] notificações falharam:", err);
+    }
+    running = false;
   };
 
   run();

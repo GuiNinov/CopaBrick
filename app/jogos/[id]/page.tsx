@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { BetForm } from "@/components/BetForm";
-import { pointsBadge } from "@/components/MatchCard";
+import { pointsBadge } from "@/components/PointsBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {

@@ -1,7 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useActionState } from "react";
+import { saveBet, type ActionState } from "@/lib/actions";
 import { teamFlag } from "@/lib/flags";
+import { pointsBadge } from "./PointsBadge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 export type MatchView = {
   id: string;
@@ -10,6 +17,7 @@ export type MatchView = {
   stage: string;
   round: number | null;
   kickoffLabel: string;
+  kickoffDate: string; // YYYY-MM-DD no fuso de São Paulo, para o filtro de data
   deadlineLabel: string;
   isOpen: boolean;
   homeScore: number | null;
@@ -18,12 +26,56 @@ export type MatchView = {
   myPoints: number | null;
 };
 
-export function pointsBadge(points: number) {
-  if (points === 3)
-    return <Badge className="bg-green-600">Placar exato · 3 pts</Badge>;
-  if (points === 1)
-    return <Badge className="bg-amber-500">Resultado certo · 1 pt</Badge>;
-  return <Badge variant="secondary">0 pts</Badge>;
+function InlineBetForm({ match }: { match: MatchView }) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(
+    saveBet,
+    undefined
+  );
+
+  return (
+    <form
+      action={formAction}
+      className="flex items-center gap-2 border-t pt-3"
+    >
+      <input type="hidden" name="matchId" value={match.id} />
+      <Input
+        name="homeScore"
+        type="number"
+        min={0}
+        max={99}
+        required
+        defaultValue={match.myBet?.homeScore ?? ""}
+        aria-label={`Gols ${match.homeTeam}`}
+        className="h-8 w-12 px-1 text-center font-bold"
+      />
+      <span className="text-xs text-muted-foreground">×</span>
+      <Input
+        name="awayScore"
+        type="number"
+        min={0}
+        max={99}
+        required
+        defaultValue={match.myBet?.awayScore ?? ""}
+        aria-label={`Gols ${match.awayTeam}`}
+        className="h-8 w-12 px-1 text-center font-bold"
+      />
+      <Button type="submit" size="sm" variant="outline" disabled={pending} className="h-8">
+        {pending ? "..." : match.myBet ? "Atualizar" : "Apostar"}
+      </Button>
+      {state?.error ? (
+        <span className="text-xs text-destructive">{state.error}</span>
+      ) : (
+        match.myBet &&
+        !pending && <span className="text-xs text-green-700">✓</span>
+      )}
+      <Link
+        href={`/jogos/${match.id}`}
+        className="ml-auto text-xs text-muted-foreground hover:text-primary"
+      >
+        Ver jogo →
+      </Link>
+    </form>
+  );
 }
 
 function statusLine(match: MatchView) {
@@ -35,11 +87,7 @@ function statusLine(match: MatchView) {
         <span className="text-xs text-muted-foreground">
           Apostas até {match.deadlineLabel}
         </span>
-        {match.myBet ? (
-          <span className="text-xs font-medium text-green-700">
-            Seu palpite: {match.myBet.homeScore} × {match.myBet.awayScore}
-          </span>
-        ) : (
+        {!match.myBet && (
           <Badge
             variant="outline"
             className="border-primary/40 text-primary-dark"
@@ -68,9 +116,9 @@ function statusLine(match: MatchView) {
 
 export function MatchCard({ match }: { match: MatchView }) {
   return (
-    <Link href={`/jogos/${match.id}`} className="group block">
-      <Card className="py-4 transition group-hover:border-primary/50 group-hover:shadow-md">
-        <CardContent className="space-y-3 px-4">
+    <Card className="py-4 transition hover:border-primary/50 hover:shadow-md">
+      <CardContent className="space-y-3 px-4">
+        <Link href={`/jogos/${match.id}`} className="block space-y-3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <Badge
               variant="outline"
@@ -105,8 +153,10 @@ export function MatchCard({ match }: { match: MatchView }) {
           </div>
 
           {statusLine(match)}
-        </CardContent>
-      </Card>
-    </Link>
+        </Link>
+
+        {match.isOpen && <InlineBetForm match={match} />}
+      </CardContent>
+    </Card>
   );
 }

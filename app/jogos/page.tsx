@@ -28,6 +28,11 @@ const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
+// en-CA produz YYYY-MM-DD, mesmo formato do <input type="date">
+const isoDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+});
+
 function ordinal(position: number): string {
   return `${position}º`;
 }
@@ -55,6 +60,7 @@ export default async function JogosPage() {
       stage: m.stage,
       round: m.round,
       kickoffLabel: dateFormatter.format(m.kickoff),
+      kickoffDate: isoDateFormatter.format(m.kickoff),
       deadlineLabel: timeFormatter.format(bettingClosesAt(m.kickoff)),
       isOpen: isBettingOpen(m.kickoff, now),
       homeScore: m.homeScore,
