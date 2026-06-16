@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/session";
 import { betPoints } from "@/lib/scoring";
 import { bettingClosesAt, isBettingOpen } from "@/lib/rules";
 import { getStandings } from "@/lib/standings";
+import { computeGroupStandings } from "@/lib/group-standings";
 import { teamFlag } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,14 @@ const isoDateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
 });
 
+// Cabeçalho de cada dia na view Linha do tempo (ex: "quinta-feira, 11 de junho")
+const dayFormatter = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "long",
+  day: "2-digit",
+  month: "long",
+  timeZone: "America/Sao_Paulo",
+});
+
 function ordinal(position: number): string {
   return `${position}º`;
 }
@@ -49,6 +58,8 @@ export default async function JogosPage() {
     getStandings(),
   ]);
 
+  const groupStandings = computeGroupStandings(matches);
+
   const now = new Date();
   const views: MatchView[] = matches.map((m) => {
     const myBet = m.bets[0] ?? null;
@@ -61,6 +72,7 @@ export default async function JogosPage() {
       round: m.round,
       kickoffLabel: dateFormatter.format(m.kickoff),
       kickoffDate: isoDateFormatter.format(m.kickoff),
+      dayLabel: dayFormatter.format(m.kickoff),
       deadlineLabel: timeFormatter.format(bettingClosesAt(m.kickoff)),
       isOpen: isBettingOpen(m.kickoff, now),
       homeScore: m.homeScore,
@@ -154,7 +166,7 @@ export default async function JogosPage() {
             Nenhum jogo cadastrado ainda.
           </p>
         ) : (
-          <MatchList matches={views} />
+          <MatchList matches={views} groupStandings={groupStandings} />
         )}
       </main>
     </>

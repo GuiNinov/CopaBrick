@@ -18,6 +18,7 @@ export type MatchView = {
   round: number | null;
   kickoffLabel: string;
   kickoffDate: string; // YYYY-MM-DD no fuso de São Paulo, para o filtro de data
+  dayLabel: string; // cabeçalho do dia na view Linha do tempo
   deadlineLabel: string;
   isOpen: boolean;
   homeScore: number | null;
