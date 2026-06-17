@@ -1,6 +1,7 @@
 // Notificações do bolão no Slack, disparadas pelo loop do instrumentation.ts:
 // - aviso quando as apostas de um jogo estão perto de fechar (próximas 2h)
-// - digest diário com os jogos do dia (enviado a partir das 9h de Brasília)
+// - digest diário (enviado a partir das 9h de Brasília) com os jogos de agora
+//   até as 9h do dia seguinte, contemplando também os da madrugada
 
 import { prisma } from "./prisma";
 import { sendSlack } from "./slack";
@@ -67,7 +68,12 @@ export async function notifyClosingBets(now = new Date()) {
   }
 }
 
-/** Digest diário: jogos do dia, enviado uma vez a partir das 9h de Brasília. */
+/**
+ * Digest diário, enviado uma vez a partir das 9h de Brasília: lista os jogos
+ * de agora até as 9h do dia seguinte, incluindo os da madrugada (que caem no
+ * dia seguinte no calendário). O início em "agora" evita repetir, no digest do
+ * dia seguinte, os jogos de madrugada que já terminaram.
+ */
 export async function sendDailyDigest(now = new Date()) {
   const hourSP = Number(
     new Intl.DateTimeFormat("en-US", {
@@ -84,11 +90,14 @@ export async function sendDailyDigest(now = new Date()) {
   });
   if (state?.value === today) return;
 
-  // Janela do dia no fuso de São Paulo
+  // Janela: de agora até as 9h de Brasília do dia seguinte. O Brasil não tem
+  // horário de verão, então o offset -03:00 é fixo e a soma em ms é segura.
   const dayStart = new Date(`${today}T00:00:00-03:00`);
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  const windowEnd = new Date(
+    dayStart.getTime() + (24 + DIGEST_HOUR_SP) * 60 * 60 * 1000
+  );
   const matches = await prisma.match.findMany({
-    where: { kickoff: { gte: dayStart, lt: dayEnd } },
+    where: { kickoff: { gte: now, lt: windowEnd } },
     orderBy: { kickoff: "asc" },
   });
 
