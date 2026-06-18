@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { type MatchView } from "@/components/MatchCard";
 import { MatchList } from "@/components/MatchList";
+import { LiveRefresher } from "@/components/LiveRefresher";
 import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
@@ -9,6 +10,7 @@ import { betPoints } from "@/lib/scoring";
 import { bettingClosesAt, isBettingOpen } from "@/lib/rules";
 import { getStandings } from "@/lib/standings";
 import { computeGroupStandings } from "@/lib/group-standings";
+import { liveView } from "@/lib/live";
 import { teamFlag } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +79,7 @@ export default async function JogosPage() {
       isOpen: isBettingOpen(m.kickoff, now),
       homeScore: m.homeScore,
       awayScore: m.awayScore,
+      live: liveView(m, now),
       myBet: myBet
         ? { homeScore: myBet.homeScore, awayScore: myBet.awayScore }
         : null,
@@ -89,6 +92,8 @@ export default async function JogosPage() {
           : null,
     };
   });
+
+  const anyLive = views.some((v) => v.live);
 
   const myRow = standings.find((r) => r.id === user.id);
   const myPosition = standings.findIndex((r) => r.id === user.id) + 1;
@@ -113,6 +118,7 @@ export default async function JogosPage() {
 
   return (
     <>
+      {anyLive && <LiveRefresher />}
       <Navbar userName={user.name} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         <h1 className="text-2xl font-bold">Olá, {firstName}! 👋</h1>

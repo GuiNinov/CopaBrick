@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "import:copa": "node --env-file=.env scripts/import-copa2026.mjs",
+    "import:espn": "node --env-file=.env scripts/import-espn.mjs",
     "lint": "eslint",
     "postinstall": "prisma generate"
   },

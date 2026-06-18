@@ -2,7 +2,7 @@
 
 App do bolão da Copa da Brick. Multi-usuário, com apostas por jogo e ranking automático.
 
-**Produção**: https://web-production-30e6.up.railway.app (Railway, projeto `bolao-brick`, serviço `web`; banco Postgres no Supabase via session pooler `aws-1-us-west-2` — a conexão direta do Supabase é só IPv6 e não funciona da Railway/local). Deploy: `railway up`. Variáveis: `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `APP_URL`, `SLACK_WEBHOOK_URL`, `COPA_SYNC_INTERVAL_MIN`.
+**Produção**: https://web-production-30e6.up.railway.app (Railway, projeto `bolao-brick`, serviço `web`; banco Postgres no Supabase via session pooler `aws-1-us-west-2` — a conexão direta do Supabase é só IPv6 e não funciona da Railway/local). Deploy: `railway up`. Variáveis: `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `APP_URL`, `SLACK_WEBHOOK_URL`, `COPA_SYNC_INTERVAL_MIN`, `ESPN_SYNC_INTERVAL_MIN`.
 
 ## Stack
 
@@ -41,3 +41,12 @@ Os jogos vêm do feed público do fixturedownload.com, com nomes traduzidos e ba
 
 - **Sync automático**: o servidor puxa o feed a cada 30 minutos (`instrumentation.ts`) — resultados encerrados e os confrontos do mata-mata entram sozinhos. Configure com `COPA_SYNC_INTERVAL_MIN` no `.env` (0 desliga).
 - **Sync manual**: `npm run import:copa`. Também serve para corrigir um resultado na mão: edite direto no banco (`npx prisma studio`) — o sync não sobrescreve resultado já preenchido.
+
+## Resultados rápidos e placar ao vivo (ESPN)
+
+O feed do fixturedownload demora horas para publicar o placar. Para resultado quase em tempo real, usamos a API pública e gratuita da ESPN (`scripts/espn-sync.mjs`), sem chave. O fixturedownload segue como fonte da tabela/calendário; a ESPN só atualiza resultado e estado ao vivo.
+
+- **Loop rápido**: a cada `ESPN_SYNC_INTERVAL_MIN` minutos (padrão 2; 0 desliga). Só chama a ESPN quando há jogo na janela ativa (do início até ~4h depois), então fica ocioso fora dos horários de jogo.
+- **Ao vivo na tela**: enquanto o jogo rola, os cards e a página do jogo mostram `🔴 AO VIVO {minuto}` com o placar parcial; a tela se atualiza sozinha (`components/LiveRefresher.tsx`, via `router.refresh`). O resultado final continua em `homeScore/awayScore`, e o placar ao vivo fica em campos `live*` separados (válidos só enquanto recentes).
+- **Sync manual**: `npm run import:espn`.
+- Os jogos são casados por horário de início + nomes dos times (a ESPN usa inglês). Resultado lançado na mão não é sobrescrito.

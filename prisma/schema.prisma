@@ -28,6 +28,13 @@ model Match {
   kickoff            DateTime
   homeScore          Int?
   awayScore          Int?
+  // Estado ao vivo da ESPN, válido só enquanto liveStatus = "in".
+  // O resultado final continua em homeScore/awayScore.
+  liveStatus         String?
+  liveHomeScore      Int?
+  liveAwayScore      Int?
+  liveClock          String?
+  liveUpdatedAt      DateTime?
   deadlineNotifiedAt DateTime?
   createdAt          DateTime  @default(now())
   bets               Bet[]

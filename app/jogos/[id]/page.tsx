@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { BetForm } from "@/components/BetForm";
+import { LiveRefresher } from "@/components/LiveRefresher";
 import { pointsBadge } from "@/components/PointsBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { betPoints } from "@/lib/scoring";
 import { bettingClosesAt, isBettingOpen } from "@/lib/rules";
+import { liveView } from "@/lib/live";
 import { teamFlag } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +52,7 @@ export default async function JogoPage({
   if (!match) notFound();
 
   const open = isBettingOpen(match.kickoff);
+  const live = liveView(match);
   const hasResult = match.homeScore !== null && match.awayScore !== null;
   const result = hasResult
     ? { homeScore: match.homeScore!, awayScore: match.awayScore! }
@@ -90,6 +93,7 @@ export default async function JogoPage({
 
   return (
     <>
+      {live && <LiveRefresher />}
       <Navbar userName={user.name} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
         <Link
@@ -111,7 +115,14 @@ export default async function JogoPage({
                   match.round <= 3 &&
                   ` · Rodada ${match.round}`}
               </Badge>
-              <span>{dateFormatter.format(match.kickoff)}</span>
+              {live ? (
+                <span className="flex items-center gap-1.5 font-semibold text-red-600">
+                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-red-600" />
+                  AO VIVO {live.clock}
+                </span>
+              ) : (
+                <span>{dateFormatter.format(match.kickoff)}</span>
+              )}
             </div>
 
             <div className="flex items-center justify-center gap-4">
@@ -125,6 +136,10 @@ export default async function JogoPage({
                 {hasResult ? (
                   <span className="rounded-xl bg-muted px-4 py-2 text-3xl font-bold">
                     {match.homeScore} × {match.awayScore}
+                  </span>
+                ) : live ? (
+                  <span className="rounded-xl bg-red-50 px-4 py-2 text-3xl font-bold text-red-600 ring-1 ring-red-200">
+                    {live.homeScore} × {live.awayScore}
                   </span>
                 ) : (
                   <span className="text-2xl font-bold text-muted-foreground/50">
@@ -142,9 +157,11 @@ export default async function JogoPage({
 
             {!hasResult && (
               <p className="text-center text-xs text-muted-foreground">
-                {open
-                  ? `Apostas abertas até ${timeFormatter.format(bettingClosesAt(match.kickoff))}`
-                  : "Apostas fechadas — aguardando o jogo"}
+                {live
+                  ? "Jogo em andamento"
+                  : open
+                    ? `Apostas abertas até ${timeFormatter.format(bettingClosesAt(match.kickoff))}`
+                    : "Apostas fechadas — aguardando o jogo"}
               </p>
             )}
           </CardContent>

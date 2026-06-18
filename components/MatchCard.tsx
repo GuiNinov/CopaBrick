@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { saveBet, type ActionState } from "@/lib/actions";
 import { teamFlag } from "@/lib/flags";
+import type { LiveView } from "@/lib/live";
 import { pointsBadge } from "./PointsBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,9 +24,19 @@ export type MatchView = {
   isOpen: boolean;
   homeScore: number | null;
   awayScore: number | null;
+  live: LiveView | null;
   myBet: { homeScore: number; awayScore: number } | null;
   myPoints: number | null;
 };
+
+function LiveBadge({ clock }: { clock: string }) {
+  return (
+    <span className="flex items-center gap-1.5 font-semibold text-red-600">
+      <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-red-600" />
+      AO VIVO {clock}
+    </span>
+  );
+}
 
 function InlineBetForm({ match }: { match: MatchView }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
@@ -82,6 +93,19 @@ function InlineBetForm({ match }: { match: MatchView }) {
 function statusLine(match: MatchView) {
   const hasResult = match.homeScore !== null;
 
+  if (match.live) {
+    return (
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-red-600">Em andamento</span>
+        {match.myBet && (
+          <span className="text-xs text-muted-foreground">
+            Seu palpite: {match.myBet.homeScore} × {match.myBet.awayScore}
+          </span>
+        )}
+      </div>
+    );
+  }
+
   if (match.isOpen) {
     return (
       <div className="flex items-center justify-between gap-2">
@@ -130,24 +154,30 @@ export function MatchCard({ match }: { match: MatchView }) {
                 match.round <= 3 &&
                 ` · Rodada ${match.round}`}
             </Badge>
-            <span>{match.kickoffLabel}</span>
+            {match.live ? (
+              <LiveBadge clock={match.live.clock} />
+            ) : (
+              <span>{match.kickoffLabel}</span>
+            )}
           </div>
 
           <div className="flex items-center justify-center gap-3">
             <span className="flex-1 text-right text-sm font-semibold">
               {match.homeTeam} {teamFlag(match.homeTeam)}
             </span>
-            <span
-              className={`rounded-lg px-3 py-1.5 text-lg font-bold ${
-                match.homeScore !== null
-                  ? "bg-muted"
-                  : "text-muted-foreground/60"
-              }`}
-            >
-              {match.homeScore !== null
-                ? `${match.homeScore} × ${match.awayScore}`
-                : "vs"}
-            </span>
+            {match.homeScore !== null ? (
+              <span className="rounded-lg bg-muted px-3 py-1.5 text-lg font-bold">
+                {match.homeScore} × {match.awayScore}
+              </span>
+            ) : match.live ? (
+              <span className="rounded-lg bg-red-50 px-3 py-1.5 text-lg font-bold text-red-600 ring-1 ring-red-200">
+                {match.live.homeScore} × {match.live.awayScore}
+              </span>
+            ) : (
+              <span className="rounded-lg px-3 py-1.5 text-lg font-bold text-muted-foreground/60">
+                vs
+              </span>
+            )}
             <span className="flex-1 text-left text-sm font-semibold">
               {teamFlag(match.awayTeam)} {match.awayTeam}
             </span>

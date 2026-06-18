@@ -9,7 +9,7 @@
 
 const FEED_URL = "https://fixturedownload.com/feed/json/fifa-world-cup-2026";
 
-const TEAM_PT = {
+export const TEAM_PT = {
   Algeria: "Argélia",
   Argentina: "Argentina",
   Australia: "Austrália",
