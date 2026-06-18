@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { type MatchView } from "@/components/MatchCard";
@@ -93,7 +94,9 @@ export default async function JogosPage() {
     };
   });
 
-  const anyLive = views.some((v) => v.live);
+  const liveMatches = views.filter((v) => v.live);
+  const liveMatch = liveMatches[0];
+  const anyLive = liveMatches.length > 0;
 
   const myRow = standings.find((r) => r.id === user.id);
   const myPosition = standings.findIndex((r) => r.id === user.id) + 1;
@@ -108,11 +111,6 @@ export default async function JogosPage() {
       label: "Sua posição",
       value: myPosition > 0 ? ordinal(myPosition) : "–",
       hint: `de ${standings.length} participante${standings.length === 1 ? "" : "s"}`,
-    },
-    {
-      label: "Apostas pendentes",
-      value: String(pending),
-      hint: pending > 0 ? "não fique de fora!" : "tudo em dia ✓",
     },
   ];
 
@@ -143,6 +141,43 @@ export default async function JogosPage() {
               </CardContent>
             </Card>
           ))}
+
+          {liveMatch ? (
+            <Link href={`/jogos/${liveMatch.id}`} className="block">
+              <Card className="h-full border-red-200 bg-red-50/40 py-4 transition hover:border-red-300">
+                <CardContent className="px-4">
+                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-red-600">
+                    <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-red-600" />
+                    Ao vivo {liveMatch.live!.clock}
+                  </p>
+                  <p className="mt-1 text-2xl font-bold text-red-600">
+                    {liveMatch.live!.homeScore} × {liveMatch.live!.awayScore}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {teamFlag(liveMatch.homeTeam)} {liveMatch.homeTeam} ×{" "}
+                    {liveMatch.awayTeam} {teamFlag(liveMatch.awayTeam)}
+                    {liveMatches.length > 1 &&
+                      ` · +${liveMatches.length - 1} ao vivo`}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+          ) : (
+            <Card className="py-4">
+              <CardContent className="px-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Apostas pendentes
+                </p>
+                <p className="mt-1 text-2xl font-bold text-primary">
+                  {pending}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {pending > 0 ? "não fique de fora!" : "tudo em dia ✓"}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
           <Card className="py-4">
             <CardContent className="px-4">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
