@@ -1,10 +1,12 @@
 import { prisma } from "./prisma";
 import { betPoints, POINTS_EXACT } from "./scoring";
+import { asMatchStats, specialBetPoints } from "./special-bets";
 
 export type StandingRow = {
   id: string;
   name: string;
   points: number;
+  specialPoints: number;
   exact: number;
   scoredBets: number;
 };
@@ -20,6 +22,14 @@ export async function getStandings(): Promise<StandingRow[]> {
           homeScore: true,
           awayScore: true,
           match: { select: { homeScore: true, awayScore: true } },
+        },
+      },
+      specialBets: {
+        select: {
+          betType: true,
+          team: true,
+          value: true,
+          match: { select: { stats: true } },
         },
       },
     },
@@ -38,7 +48,19 @@ export async function getStandings(): Promise<StandingRow[]> {
         scoredBets += 1;
         if (p === POINTS_EXACT) exact += 1;
       }
-      return { id: u.id, name: u.name, points, exact, scoredBets };
+      let specialPoints = 0;
+      for (const sb of u.specialBets) {
+        const p = specialBetPoints(sb, asMatchStats(sb.match.stats));
+        if (p !== null) specialPoints += p;
+      }
+      return {
+        id: u.id,
+        name: u.name,
+        points: points + specialPoints,
+        specialPoints,
+        exact,
+        scoredBets,
+      };
     })
     .sort(
       (a, b) =>

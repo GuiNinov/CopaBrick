@@ -46,6 +46,7 @@ export default async function RankingPage() {
                   <TableHead className="text-center">
                     Jogos pontuados
                   </TableHead>
+                  <TableHead className="text-center">Especiais ⭐</TableHead>
                   <TableHead className="pr-4 text-right">Pontos</TableHead>
                 </TableRow>
               </TableHeader>
@@ -72,6 +73,11 @@ export default async function RankingPage() {
                     <TableCell className="text-center">{row.exact}</TableCell>
                     <TableCell className="text-center">
                       {row.scoredBets}
+                    </TableCell>
+                    <TableCell className="text-center text-muted-foreground">
+                      {row.specialPoints > 0
+                        ? `+${row.specialPoints}`
+                        : row.specialPoints}
                     </TableCell>
                     <TableCell className="pr-4 text-right text-base font-bold text-primary">
                       {row.points}

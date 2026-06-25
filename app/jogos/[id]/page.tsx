@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { BetForm } from "@/components/BetForm";
 import { LiveRefresher } from "@/components/LiveRefresher";
+import { SpecialBets } from "@/components/SpecialBets";
 import { pointsBadge } from "@/components/PointsBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import { getCurrentUser } from "@/lib/session";
 import { betPoints } from "@/lib/scoring";
 import { bettingClosesAt, isBettingOpen } from "@/lib/rules";
 import { liveView } from "@/lib/live";
+import { asMatchStats } from "@/lib/special-bets";
 import { teamFlag } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
@@ -62,6 +64,12 @@ export default async function JogoPage({
     where: { userId_matchId: { userId: user.id, matchId: match.id } },
     select: { homeScore: true, awayScore: true },
   });
+
+  const mySpecialBets = await prisma.specialBet.findMany({
+    where: { matchId: match.id, userId: user.id },
+    select: { betType: true, team: true, value: true },
+  });
+  const matchStats = asMatchStats(match.stats);
 
   // Palpites dos outros só são expostos depois que as apostas fecham
   const allBets = open
@@ -185,6 +193,22 @@ export default async function JogoPage({
             </CardContent>
           </Card>
         )}
+
+        <Card className="mt-4">
+          <CardContent>
+            <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              ⭐ Apostas Especiais
+            </h2>
+            <SpecialBets
+              matchId={match.id}
+              homeTeam={match.homeTeam}
+              awayTeam={match.awayTeam}
+              isOpen={open}
+              myBets={mySpecialBets}
+              stats={matchStats}
+            />
+          </CardContent>
+        </Card>
 
         {!open && (
           <Card className="mt-4 py-0">
