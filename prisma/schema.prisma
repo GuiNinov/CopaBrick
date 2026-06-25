@@ -16,6 +16,7 @@ model User {
   isAdmin      Boolean  @default(false)
   createdAt    DateTime @default(now())
   bets         Bet[]
+  specialBets  SpecialBet[]
 }
 
 model Match {
@@ -35,9 +36,14 @@ model Match {
   liveAwayScore      Int?
   liveClock          String?
   liveUpdatedAt      DateTime?
+  // Estatísticas finais por time da ESPN (boxscore), para as Apostas Especiais:
+  // { home: { corners, yellowCards, redCards, shotsOnGoal, fouls, offsides,
+  //   saves, possession }, away: {...} }. Null até o jogo encerrar.
+  stats              Json?
   deadlineNotifiedAt DateTime?
   createdAt          DateTime  @default(now())
   bets               Bet[]
+  specialBets        SpecialBet[]
 }
 
 model Bet {
@@ -51,6 +57,28 @@ model Bet {
   match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
 
   @@unique([userId, matchId])
+}
+
+// Apostas Especiais (opcionais): palpite de valor exato por time para
+// escanteios, cartões, chutes ao gol, faltas, impedimentos e defesas, mais
+// um palpite de qual time terá mais posse. Acertar vale +7, errar -1.
+model SpecialBet {
+  id        String   @id @default(cuid())
+  userId    String
+  matchId   String
+  // métrica: corners | yellowCards | redCards | shotsOnGoal | fouls |
+  //          offsides | saves | possession
+  betType   String
+  // numéricas: "home" | "away" (time da métrica)
+  // possession: o time escolhido como o de maior posse ("home" | "away")
+  team      String
+  // valor previsto nas numéricas; null na posse (a resposta está em team)
+  value     Int?
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, betType, team])
 }
 
 // Estado simples chave-valor (ex: controle do digest diário do Slack)

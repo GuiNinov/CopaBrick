@@ -16,6 +16,21 @@ import { TEAM_PT } from "./copa-sync.mjs";
 
 const SCOREBOARD =
   "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard";
+const SUMMARY =
+  "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/summary";
+
+// Nome técnico da estatística na ESPN → chave usada nas Apostas Especiais
+// (lib/special-bets.ts) e em Match.stats.
+const STAT_KEYS = {
+  wonCorners: "corners",
+  yellowCards: "yellowCards",
+  redCards: "redCards",
+  shotsOnTarget: "shotsOnGoal",
+  foulsCommitted: "fouls",
+  offsides: "offsides",
+  saves: "saves",
+  possessionPct: "possession",
+};
 
 // Janela de jogos a observar: do início até ~4h depois (cobre prorrogação
 // e pênaltis). Fora disso não há nada ao vivo, e nem chamamos a ESPN.
@@ -70,6 +85,37 @@ async function fetchScoreboard(stamp) {
   return body.events ?? [];
 }
 
+// Estatísticas finais por time (boxscore) de um jogo encerrado.
+// Retorna { home: {...}, away: {...} } ou null se a ESPN ainda não publicou.
+async function fetchTeamStats(eventId) {
+  const res = await fetch(`${SUMMARY}?event=${eventId}`, {
+    headers: { "User-Agent": "Mozilla/5.0 (BolaoBrick)" },
+  });
+  if (!res.ok) return null;
+  const body = await res.json();
+  const teams = body.boxscore?.teams;
+  if (!Array.isArray(teams) || teams.length < 2) return null;
+
+  const out = {};
+  for (const t of teams) {
+    const side = t.homeAway;
+    if (side !== "home" && side !== "away") continue;
+    const rec = {};
+    for (const s of t.statistics ?? []) {
+      const key = STAT_KEYS[s.name];
+      if (!key) continue;
+      const num =
+        key === "possession"
+          ? parseFloat(s.displayValue)
+          : parseInt(s.displayValue, 10);
+      if (Number.isFinite(num)) rec[key] = num;
+    }
+    out[side] = rec;
+  }
+  if (!out.home || !out.away) return null;
+  return out;
+}
+
 export async function syncEspn(prisma, now = new Date()) {
   // Jogos que podem estar ao vivo agora ou ter acabado de encerrar
   const candidates = await prisma.match.findMany({
@@ -85,6 +131,7 @@ export async function syncEspn(prisma, now = new Date()) {
       awayTeam: true,
       kickoff: true,
       homeScore: true,
+      stats: true,
     },
   });
   if (candidates.length === 0) return { live: 0, finished: 0, calls: 0 };
@@ -120,7 +167,7 @@ export async function syncEspn(prisma, now = new Date()) {
       const ptAway = ptName(away.team?.displayName ?? "");
       if (!ptHome || !ptAway) continue;
       const key = `${new Date(e.date).getTime()}|${ptHome}|${ptAway}`;
-      index.set(key, { comp, home, away });
+      index.set(key, { comp, home, away, id: e.id });
     }
   }
 
@@ -149,6 +196,12 @@ export async function syncEspn(prisma, now = new Date()) {
         data.homeScore = hs;
         data.awayScore = as;
         finished++;
+      }
+      // Estatísticas por time (para as Apostas Especiais), uma vez por jogo
+      if (m.stats === null && hit.id) {
+        const teamStats = await fetchTeamStats(hit.id);
+        calls++;
+        if (teamStats) data.stats = teamStats;
       }
       await prisma.match.update({ where: { id: m.id }, data });
     } else if (state === "in") {
